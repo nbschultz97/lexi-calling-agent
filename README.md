@@ -53,6 +53,28 @@ Telegram is the included chat adapter because it is easy to run as a bot. Discor
 - Twilio's built-in speech recognition and voice as the zero-extra-key default
 - Optional local JSON calendar context
 
+## Rough cost
+
+Pricing varies by country, destination, number type, provider, and usage. As of July 2026, a small US deployment can start around a few dollars per month:
+
+| Component | Required? | Rough cost |
+|---|---:|---:|
+| Twilio US local number | Yes for live calls | About $1.15/month |
+| Twilio outbound US voice | Yes | About $0.014/minute |
+| Twilio inbound US voice | Only for incoming calls | About $0.0085/minute |
+| Twilio Gather speech recognition | For conversational turns | About $0.02 per recognition request using the default provider |
+| Telegram bot | No | Free |
+| No-AI mode | No extra key | Free |
+| Local Ollama model | Optional | No API charge; uses local hardware/electricity |
+| Gemini API | Optional | Free tier for eligible models/regions, then usage-based |
+| ElevenLabs Flash/Turbo TTS | Optional | Free allowance available; pay-as-you-go is roughly $0.05 per 1,000 characters |
+
+Example: ten outbound two-minute calls with two speech-recognition turns each are roughly **$1.83/month** before taxes and optional AI/TTS: $1.15 number + $0.28 voice minutes + $0.40 speech recognition.
+
+One hundred calls at the same length and turn count are roughly **$7.95/month**: $1.15 number + $2.80 voice minutes + $4.00 speech recognition.
+
+These are planning estimates, not quotes. Check the provider pages before deploying. See [Costs](docs/COSTS.md) for assumptions and links.
+
 ElevenLabs and live Google/Microsoft calendar adapters remain optional upgrades. See [AI providers and cost](docs/AI_PROVIDERS.md), [How the full system works](docs/HOW_IT_WORKS.md), and the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
@@ -117,6 +139,7 @@ See [Chat interfaces](docs/CHAT_INTERFACES.md) for Telegram setup and other adap
 
 - [Use cases](docs/USE_CASES.md)
 - [AI providers and cost](docs/AI_PROVIDERS.md)
+- [Costs](docs/COSTS.md)
 - [How the full conversational system works](docs/HOW_IT_WORKS.md)
 - [Calendar integrations](docs/CALENDAR_INTEGRATIONS.md)
 - [Chat interfaces](docs/CHAT_INTERFACES.md)
