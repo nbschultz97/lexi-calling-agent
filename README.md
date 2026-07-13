@@ -1,10 +1,17 @@
 # Lexi Calling Agent
 
-Lexi is a standalone, safety-first phone calling agent built with Python, FastAPI, Twilio, and an optional Telegram control surface. It does **not** require OpenClaw.
+Lexi is a small, standalone phone calling agent built with Python, FastAPI, Twilio, and an optional Telegram control surface. It does **not** require OpenClaw.
 
 This repository is a sanitized, reproducible teaching version of a personal GPD-based calling agent. It contains no real contacts, transcripts, phone numbers, or credentials.
 
-## What works
+## How it works
+
+```text
+You -> Telegram or REST -> approval queue -> Twilio -> phone call
+                                                    -> signed webhook -> Lexi
+```
+
+## What works in this classroom version
 
 - Queue an outbound call through REST or Telegram
 - Require a human `/approve` before Twilio places the call
@@ -24,7 +31,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 Copy-Item .env.example .env
-# Fill in .env, then:
+# Fill in the required Twilio, URL, and API-token settings, then:
 lexi serve --host 0.0.0.0 --port 3457
 ```
 
@@ -39,8 +46,9 @@ Invoke-RestMethod http://127.0.0.1:3457/health
 Queue a call (use only a number you are authorized to call):
 
 ```powershell
-$body = @{ to = "+15555550100"; purpose = "confirm tomorrow's study group" } | ConvertTo-Json
-Invoke-RestMethod http://127.0.0.1:3457/api/calls -Method Post -ContentType application/json -Body $body
+$headers = @{ Authorization = "Bearer $env:LEXI_API_TOKEN" }
+$body = @{ to = "+12025550142"; purpose = "confirm tomorrow's study group" } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:3457/api/calls -Method Post -Headers $headers -ContentType application/json -Body $body
 ```
 
 ## Telegram
@@ -60,7 +68,7 @@ Commands:
 
 ## Design notes
 
-See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [security guidance](SECURITY.md). The original working system used two Node servers on a GPD plus an OpenClaw extension. This version pulls the phone runtime behind one reusable service so Telegram, REST, a CLI, or another agent can control it independently.
+Start with the [use cases and examples](docs/USE_CASES.md), then see the [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [security guidance](SECURITY.md). The original working system used two Node servers on a GPD plus an OpenClaw extension. This version pulls the phone runtime behind one reusable service so Telegram, REST, a CLI, or another agent can control it independently.
 
 ## Important
 

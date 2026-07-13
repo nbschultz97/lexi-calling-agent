@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from fastapi import FastAPI, Form, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field
 from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import Gather, VoiceResponse
 
@@ -16,6 +18,29 @@ settings = Settings.from_env()
 store = JsonStore(settings.data_dir)
 service = LexiService(settings, store)
 app = FastAPI(title="Lexi Calling Agent", version="0.1.0")
+bearer = HTTPBearer(auto_error=False)
+
+
+class CallBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    to: str = Field(min_length=8, max_length=20)
+    purpose: str = Field(min_length=3, max_length=500)
+    greeting: str = Field(default="", max_length=500)
+    mode: str = Field(default="conversation", pattern="^(conversation|message)$")
+
+
+def require_api_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+) -> None:
+    import secrets
+
+    if (
+        not settings.api_token
+        or credentials is None
+        or not secrets.compare_digest(credentials.credentials, settings.api_token)
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing bearer token")
 
 
 @app.get("/health")
@@ -23,16 +48,15 @@ def health() -> dict:
     return {"status": "ok", "missing_config": settings.validate(), "pending": len(store.list_pending())}
 
 
-@app.post("/api/calls")
-async def request_call(request: Request) -> dict:
-    body = await request.json()
+@app.post("/api/calls", dependencies=[Depends(require_api_token)])
+def request_call(body: CallBody) -> dict:
     try:
-        return service.request_call(CallRequest(**body))
+        return service.request_call(CallRequest(**body.model_dump()))
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.post("/api/approvals/{action_id}")
+@app.post("/api/approvals/{action_id}", dependencies=[Depends(require_api_token)])
 def approve(action_id: str) -> dict:
     try:
         return service.approve(action_id)
@@ -81,4 +105,3 @@ async def _validate_twilio(request: Request) -> None:
     validator = RequestValidator(settings.twilio_auth_token)
     if not validator.validate(str(request.url), form, signature):
         raise HTTPException(status_code=403, detail="Invalid Twilio signature")
-

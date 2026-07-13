@@ -20,6 +20,7 @@ class Settings:
     elevenlabs_api_key: str
     elevenlabs_voice_id: str
     public_base_url: str
+    api_token: str
     telegram_bot_token: str
     telegram_allowed_chat_ids: frozenset[int]
     require_approval: bool
@@ -46,6 +47,7 @@ class Settings:
             elevenlabs_api_key=os.getenv("ELEVENLABS_API_KEY", ""),
             elevenlabs_voice_id=os.getenv("ELEVENLABS_VOICE_ID", ""),
             public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
+            api_token=os.getenv("LEXI_API_TOKEN", ""),
             telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", ""),
             telegram_allowed_chat_ids=ids,
             require_approval=_bool("LEXI_REQUIRE_APPROVAL", True),
@@ -63,6 +65,6 @@ class Settings:
             "TWILIO_AUTH_TOKEN": self.twilio_auth_token,
             "TWILIO_FROM_NUMBER": self.twilio_from_number,
             "PUBLIC_BASE_URL": self.public_base_url,
+            "LEXI_API_TOKEN": self.api_token,
         }
         return [name for name, value in required.items() if not value]
-

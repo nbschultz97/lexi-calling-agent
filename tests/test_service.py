@@ -14,7 +14,7 @@ class FakeCalls:
 
 
 def settings(tmp_path, approval=True):
-    return Settings("ACx", "token", "+15550000000", "", "", "", "https://example.test", "", frozenset(), approval, 10, 5, 5, "Owner", "UTC", tmp_path)
+    return Settings("ACx", "token", "+15550000000", "", "", "", "https://example.test", "api-token", "", frozenset(), approval, 10, 5, 5, "Owner", "UTC", tmp_path)
 
 
 def test_calls_are_queued_for_approval(tmp_path):
@@ -38,4 +38,3 @@ def test_rejects_non_e164_numbers(tmp_path):
     service = LexiService(settings(tmp_path), JsonStore(tmp_path), SimpleNamespace(calls=FakeCalls()))
     with pytest.raises(ValueError, match="E.164"):
         service.request_call(CallRequest("555-555-0100", "test"))
-
