@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+def _bool(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class Settings:
+    twilio_account_sid: str
+    twilio_auth_token: str
+    twilio_from_number: str
+    gemini_api_key: str
+    elevenlabs_api_key: str
+    elevenlabs_voice_id: str
+    public_base_url: str
+    telegram_bot_token: str
+    telegram_allowed_chat_ids: frozenset[int]
+    require_approval: bool
+    daily_call_limit: int
+    daily_spend_limit_usd: float
+    max_call_minutes: int
+    owner_name: str
+    timezone: str
+    data_dir: Path
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        load_dotenv()
+        ids = frozenset(
+            int(value.strip())
+            for value in os.getenv("TELEGRAM_ALLOWED_CHAT_IDS", "").split(",")
+            if value.strip()
+        )
+        return cls(
+            twilio_account_sid=os.getenv("TWILIO_ACCOUNT_SID", ""),
+            twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN", ""),
+            twilio_from_number=os.getenv("TWILIO_FROM_NUMBER", ""),
+            gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
+            elevenlabs_api_key=os.getenv("ELEVENLABS_API_KEY", ""),
+            elevenlabs_voice_id=os.getenv("ELEVENLABS_VOICE_ID", ""),
+            public_base_url=os.getenv("PUBLIC_BASE_URL", "").rstrip("/"),
+            telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", ""),
+            telegram_allowed_chat_ids=ids,
+            require_approval=_bool("LEXI_REQUIRE_APPROVAL", True),
+            daily_call_limit=int(os.getenv("LEXI_DAILY_CALL_LIMIT", "10")),
+            daily_spend_limit_usd=float(os.getenv("LEXI_DAILY_SPEND_LIMIT_USD", "5.00")),
+            max_call_minutes=int(os.getenv("LEXI_MAX_CALL_MINUTES", "5")),
+            owner_name=os.getenv("LEXI_OWNER_NAME", "the owner"),
+            timezone=os.getenv("LEXI_TIMEZONE", "America/New_York"),
+            data_dir=Path(os.getenv("LEXI_DATA_DIR", "data")),
+        )
+
+    def validate(self) -> list[str]:
+        required = {
+            "TWILIO_ACCOUNT_SID": self.twilio_account_sid,
+            "TWILIO_AUTH_TOKEN": self.twilio_auth_token,
+            "TWILIO_FROM_NUMBER": self.twilio_from_number,
+            "PUBLIC_BASE_URL": self.public_base_url,
+        }
+        return [name for name, value in required.items() if not value]
+
