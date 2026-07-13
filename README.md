@@ -48,8 +48,12 @@ Telegram is the included chat adapter because it is easy to run as a bot. Discor
 - Duration, daily call-count, and estimated-spend limits
 - Local JSON/JSONL audit storage excluded from Git
 - A conservative response-capture flow suitable for initial deployment
+- Bounded multi-turn conversation with a provider-neutral reasoning interface
+- No-AI, Gemini, and OpenAI-compatible/Ollama reasoning modes
+- Twilio's built-in speech recognition and voice as the zero-extra-key default
+- Optional local JSON calendar context
 
-The provider-neutral multi-turn conversation engine, ElevenLabs adapter, and calendar adapters are documented but not yet ported into this Python core. See [How the full system works](docs/HOW_IT_WORKS.md) and the [roadmap](docs/ROADMAP.md).
+ElevenLabs and live Google/Microsoft calendar adapters remain optional upgrades. See [AI providers and cost](docs/AI_PROVIDERS.md), [How the full system works](docs/HOW_IT_WORKS.md), and the [roadmap](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -112,6 +116,7 @@ See [Chat interfaces](docs/CHAT_INTERFACES.md) for Telegram setup and other adap
 ## Documentation
 
 - [Use cases](docs/USE_CASES.md)
+- [AI providers and cost](docs/AI_PROVIDERS.md)
 - [How the full conversational system works](docs/HOW_IT_WORKS.md)
 - [Calendar integrations](docs/CALENDAR_INTEGRATIONS.md)
 - [Chat interfaces](docs/CHAT_INTERFACES.md)

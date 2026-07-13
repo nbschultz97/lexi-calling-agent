@@ -9,3 +9,7 @@ If you derived this project from an older Lexi installation, rotate all Twilio, 
 Before calling anyone, obtain consent where required, identify the automated agent clearly, honor opt-outs, and follow local recording, telemarketing, robocall, and do-not-call rules. This repository is a reference implementation, not legal advice.
 
 Bind the local service to `127.0.0.1`. A tunnel avoids router port-forwarding, but its HTTPS hostname is still a public application endpoint. Expose only Twilio webhook routes and keep REST approvals, logs, health checks, and API documentation private.
+
+AI endpoints must use HTTPS unless they are on loopback. Model output is parsed as bounded JSON and falls back to a terminal response on malformed output or provider failure. The current model adapters have no external-action tools; calendar writes and other commitments require a separate, explicitly approved tool policy.
+
+The in-memory conversation store is intended for a single-process MVP and is capped. Production deployments should use expiring shared storage, webhook idempotency, edge request limits, and a single trusted-proxy configuration so Twilio signature validation sees the original public URL.

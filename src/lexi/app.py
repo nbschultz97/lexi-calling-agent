@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
+import httpx
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -10,6 +11,8 @@ from twilio.request_validator import RequestValidator
 from twilio.twiml.voice_response import Gather, VoiceResponse
 
 from .config import Settings
+from .calendar import build_calendar
+from .reasoning import build_reasoner
 from .service import CallRequest, LexiService
 from .store import JsonStore
 
@@ -19,6 +22,14 @@ store = JsonStore(settings.data_dir)
 service = LexiService(settings, store)
 app = FastAPI(title="Lexi Calling Agent", version="0.1.0")
 bearer = HTTPBearer(auto_error=False)
+reasoner = build_reasoner(
+    settings.ai_provider, settings.ai_api_key, settings.ai_model, settings.ai_base_url
+)
+calendar = build_calendar(
+    settings.calendar_provider, settings.calendar_json_path, settings.timezone
+)
+call_sessions: dict[str, list[dict[str, str]]] = {}
+MAX_ACTIVE_CALL_SESSIONS = 100
 
 
 class CallBody(BaseModel):
@@ -65,11 +76,27 @@ def approve(action_id: str) -> dict:
 
 
 @app.post("/twilio/voice")
-async def voice(request: Request, purpose: str = Query("a general call")) -> Response:
+async def voice(
+    request: Request,
+    purpose: str = Query("a general call", min_length=3, max_length=500),
+) -> Response:
     await _validate_twilio(request)
+    form = dict(await request.form())
+    call_sid = str(form.get("CallSid", "unknown"))
+    if len(call_sessions) >= MAX_ACTIVE_CALL_SESSIONS:
+        call_sessions.pop(next(iter(call_sessions)))
+    call_sessions[call_sid] = []
     response = VoiceResponse()
-    response.say(f"Hello. This is Lexi, calling on behalf of {settings.owner_name} about {purpose}.")
-    gather = Gather(input="speech", action=f"/twilio/respond?purpose={quote(purpose)}", speech_timeout="auto")
+    response.say(
+        f"Hello. This is Lexi, an automated assistant calling on behalf of "
+        f"{settings.owner_name} about {purpose}."
+    )
+    gather = Gather(
+        input="speech",
+        action=f"/twilio/respond?purpose={quote(purpose)}",
+        method="POST",
+        speech_timeout="auto",
+    )
     gather.say("How can I help?")
     response.append(gather)
     response.say("I did not hear a response. Goodbye.")
@@ -80,14 +107,45 @@ async def voice(request: Request, purpose: str = Query("a general call")) -> Res
 async def respond(
     request: Request,
     SpeechResult: str = Form(""),
-    purpose: str = Query("a general call"),
+    purpose: str = Query("a general call", min_length=3, max_length=500),
 ) -> Response:
     await _validate_twilio(request)
-    # Deliberately conservative MVP: record what was said and promise a human follow-up.
-    # The provider-neutral LLM conversation loop is the next milestone in docs/ROADMAP.md.
-    store.event("speech_received", {"purpose": purpose, "transcript": SpeechResult})
+    form = dict(await request.form())
+    call_sid = str(form.get("CallSid", "unknown"))
+    if not SpeechResult.strip():
+        response = VoiceResponse()
+        response.say("I did not hear a response. Goodbye.")
+        call_sessions.pop(call_sid, None)
+        return Response(str(response), media_type="application/xml")
+    history = call_sessions.setdefault(call_sid, [])
+    history.append({"role": "user", "content": SpeechResult[:1000]})
+    store.event(
+        "speech_received",
+        {"call_sid": call_sid, "purpose": purpose, "transcript": SpeechResult[:1000]},
+    )
+    turn = sum(1 for item in history if item["role"] == "user")
+    try:
+        result = await reasoner.respond(purpose, history, calendar.context())
+    except (httpx.HTTPError, ValueError, KeyError):
+        result = await build_reasoner("none", "", "", "").respond(
+            purpose, history, calendar.context()
+        )
+    history.append({"role": "assistant", "content": result.reply})
     response = VoiceResponse()
-    response.say(f"Thank you. I have recorded that for {settings.owner_name}, who can follow up soon. Goodbye.")
+    if result.done or turn >= settings.max_conversation_turns:
+        response.say(result.reply)
+        response.say("Thank you. Goodbye.")
+        call_sessions.pop(call_sid, None)
+    else:
+        gather = Gather(
+            input="speech",
+            action=f"/twilio/respond?purpose={quote(purpose)}",
+            method="POST",
+            speech_timeout="auto",
+        )
+        gather.say(result.reply)
+        response.append(gather)
+        response.say("I did not hear a response. Goodbye.")
     return Response(str(response), media_type="application/xml")
 
 
@@ -96,6 +154,7 @@ async def status(request: Request) -> dict:
     await _validate_twilio(request)
     form = dict(await request.form())
     store.event("call_completed", form)
+    call_sessions.pop(str(form.get("CallSid", "")), None)
     return {"ok": True}
 
 

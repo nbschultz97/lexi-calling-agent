@@ -14,7 +14,32 @@ class FakeCalls:
 
 
 def settings(tmp_path, approval=True):
-    return Settings("ACx", "token", "+15550000000", "", "", "", "https://example.test", "api-token", "", frozenset(), approval, 10, 5, 5, "Owner", "UTC", tmp_path)
+    return Settings(
+        twilio_account_sid="ACx",
+        twilio_auth_token="token",
+        twilio_from_number="+15550000000",
+        gemini_api_key="",
+        elevenlabs_api_key="",
+        elevenlabs_voice_id="",
+        public_base_url="https://example.test",
+        api_token="api-token",
+        telegram_bot_token="",
+        telegram_allowed_chat_ids=frozenset(),
+        require_approval=approval,
+        daily_call_limit=10,
+        daily_spend_limit_usd=5,
+        max_call_minutes=5,
+        owner_name="Owner",
+        timezone="UTC",
+        ai_provider="none",
+        ai_model="",
+        ai_base_url="",
+        ai_api_key="",
+        max_conversation_turns=6,
+        calendar_provider="none",
+        calendar_json_path=tmp_path / "calendar.json",
+        data_dir=tmp_path,
+    )
 
 
 def test_calls_are_queued_for_approval(tmp_path):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -29,6 +30,13 @@ class Settings:
     max_call_minutes: int
     owner_name: str
     timezone: str
+    ai_provider: str
+    ai_model: str
+    ai_base_url: str
+    ai_api_key: str
+    max_conversation_turns: int
+    calendar_provider: str
+    calendar_json_path: Path
     data_dir: Path
 
     @classmethod
@@ -56,6 +64,13 @@ class Settings:
             max_call_minutes=int(os.getenv("LEXI_MAX_CALL_MINUTES", "5")),
             owner_name=os.getenv("LEXI_OWNER_NAME", "the owner"),
             timezone=os.getenv("LEXI_TIMEZONE", "America/New_York"),
+            ai_provider=os.getenv("LEXI_AI_PROVIDER", "none").lower(),
+            ai_model=os.getenv("LEXI_AI_MODEL", ""),
+            ai_base_url=os.getenv("LEXI_AI_BASE_URL", ""),
+            ai_api_key=os.getenv("LEXI_AI_API_KEY", ""),
+            max_conversation_turns=int(os.getenv("LEXI_MAX_CONVERSATION_TURNS", "6")),
+            calendar_provider=os.getenv("LEXI_CALENDAR_PROVIDER", "none").lower(),
+            calendar_json_path=Path(os.getenv("LEXI_CALENDAR_JSON_PATH", "data/calendar.json")),
             data_dir=Path(os.getenv("LEXI_DATA_DIR", "data")),
         )
 
@@ -67,4 +82,23 @@ class Settings:
             "PUBLIC_BASE_URL": self.public_base_url,
             "LEXI_API_TOKEN": self.api_token,
         }
-        return [name for name, value in required.items() if not value]
+        missing = [name for name, value in required.items() if not value]
+        if self.ai_provider not in {"none", "gemini", "openai_compatible"}:
+            missing.append("LEXI_AI_PROVIDER(valid: none, gemini, openai_compatible)")
+        if self.ai_provider == "gemini" and not self.ai_api_key:
+            missing.append("LEXI_AI_API_KEY")
+        if self.ai_provider == "openai_compatible":
+            if not self.ai_base_url:
+                missing.append("LEXI_AI_BASE_URL")
+            elif not _safe_ai_url(self.ai_base_url):
+                missing.append("LEXI_AI_BASE_URL(HTTPS or loopback HTTP required)")
+            if not self.ai_model:
+                missing.append("LEXI_AI_MODEL")
+        return missing
+
+
+def _safe_ai_url(value: str) -> bool:
+    parsed = urlparse(value)
+    if parsed.scheme == "https":
+        return True
+    return parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
