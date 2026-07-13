@@ -1,24 +1,38 @@
 # Architecture
 
-Lexi is independent of OpenClaw. The HTTP service owns Twilio webhooks and action approval; Telegram and future interfaces call the same `LexiService`.
+Lexi separates interfaces, policy, telephony, conversation, tools, and storage.
 
 ```text
-Telegram / REST / future CLI
-           |
-     approval queue
-           |
-      LexiService ---- JSONL audit log
-           |
-         Twilio <---- HTTPS webhook ---- FastAPI
+Interfaces: Telegram | REST | web UI | Slack | Discord | another agent
+                              |
+Policy: identity allowlist | approval | limits | audit | opt-out
+                              |
+Telephony: Twilio calls, speech capture, status callbacks, signed webhooks
+                              |
+Conversation: reasoning model -> tool calls -> short response -> TTS
+                              |
+Tools: calendar | contacts | messages | CRM | reservations
+                              |
+Storage: pending actions | transcripts | summaries | cost events
 ```
 
-The original GPD version mixed OpenClaw tool registration, hard-coded provider credentials, machine-specific paths, and the phone runtime. This repository keeps adapters thin and configuration in environment variables. Personal contacts, transcripts, call logs, API keys, and phone numbers are never committed.
+The interface never calls Twilio directly. Every interface submits the same structured request to the service layer, which applies approval and spending policy first.
+
+Provider adapters should remain replaceable:
+
+- Twilio can be replaced by another telephony provider.
+- Gemini can be replaced by another model with tool calling.
+- ElevenLabs can be replaced by another TTS provider.
+- Telegram can be replaced by any chat or web interface.
+- Google Calendar can be replaced by Microsoft Graph, CalDAV, or another calendar API.
 
 ## Safety boundary
 
-- Outbound calls require explicit approval by default.
-- Telegram commands are ignored unless the numeric chat ID is allowlisted.
-- Twilio webhooks require a valid signature.
-- Calls have daily count, estimated-spend, and duration caps.
-- Every request, approval, transcript, and completion is locally audited.
-
+- Outbound calls require approval by default.
+- Chat identities are allowlisted.
+- REST control endpoints require a bearer token.
+- Twilio webhooks require signature validation.
+- Servers bind to loopback by default.
+- Calls have count, estimated-spend, duration, turn, and runtime limits.
+- Calendar writes and other external commitments require explicit policy.
+- Every request, approval, transcript, tool call, and completion is auditable.

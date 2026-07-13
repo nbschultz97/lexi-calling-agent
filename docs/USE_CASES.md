@@ -1,55 +1,55 @@
-# Use cases and examples
+# Use cases
 
-These examples use fictional names and reserved `555` phone numbers. Only call people who have agreed to receive the call.
+Use fictional or consented numbers when testing.
 
-## Useful classroom demos
+## Reservations
 
-### Confirm a study group
-
-```text
-/call +12025550142 "Confirm whether Thursday's RTIC study group still starts at 6 PM"
-Lexi: Queued call a1b2c3d4e5. Approve with /approve a1b2c3d4e5
-/approve a1b2c3d4e5
-```
-
-Lexi introduces itself as an automated assistant, explains the reason for calling, records the response, and leaves the final decision with its owner.
-
-### Ask a business for basic information
+Lexi can call a restaurant, hotel, salon, repair shop, or similar business with a bounded request:
 
 ```text
-/call +12025550173 "Ask whether the repair desk is open Saturday and whether appointments are required"
+/call +12025550142 "Ask whether a table for four is available Friday at 7 PM. If not, ask for the closest available time between 6 and 8 PM."
 ```
 
-This is a good bounded task: there is a clear question, no purchase authority, and no sensitive information is needed.
+A production version can return the available options in chat and require approval before accepting one.
 
-### Appointment confirmation
+## Appointment confirmation
 
-```powershell
-$headers = @{ Authorization = "Bearer $env:LEXI_API_TOKEN" }
-$body = @{
-  to = "+12025550188"
-  purpose = "Confirm the previously scheduled appointment for Tuesday at 10 AM"
-} | ConvertTo-Json
-Invoke-RestMethod http://127.0.0.1:3457/api/calls `
-  -Method Post -Headers $headers -ContentType application/json -Body $body
+```text
+/call +12025550173 "Confirm the existing appointment for Tuesday at 10 AM and ask whether any documents are required."
 ```
 
-## What the original GPD Lexi demonstrated
+## Business information
 
-The personal system that inspired this teaching repository has been able to:
+```text
+/call +12025550188 "Ask whether walk-ins are accepted on Saturday, what hours the service desk is open, and whether there is a diagnostic fee."
+```
 
-- place two-way calls using Twilio, Gemini, and an ElevenLabs voice;
-- deliver one-way voice messages;
-- look up approved contacts by name;
-- answer inbound calls and route the conversation by context;
-- use a custom purpose, greeting, voice, and system prompt per call;
-- write call status, turn counts, and transcripts to a private local log;
-- read limited calendar context for scheduling questions;
-- send private Telegram summaries after calls; and
-- restart its two local voice services automatically after a GPD reboot.
+This works well because the questions and acceptable outcomes are explicit.
 
-Those capabilities show that the architecture works; they are not an invitation to publish personal contacts or deploy unrestricted calling. The classroom repository starts with a smaller, safer workflow and lists advanced adapters in the roadmap.
+## Calendar-aware scheduling
+
+With a calendar adapter enabled, Lexi can:
+
+1. Read a limited availability window.
+2. Discuss compatible times with the other party.
+3. Repeat the chosen date, time, timezone, and duration.
+4. Create the event only after confirmation.
+5. Send the owner a chat summary.
+
+Calendar access should expose only the minimum information required. Unknown callers should hear availability, not private event titles or locations.
+
+## Inbound receptionist
+
+An inbound Twilio number can route a call to Lexi. Based on contact policy, Lexi can answer a basic question, take a message, mark urgency, offer a callback window, and send the result to the owner.
+
+## Lead or inquiry qualification
+
+Lexi can collect structured details such as name, organization, requested service, approximate timeline, budget range, and preferred callback method. It should not make pricing commitments or represent that a deal is accepted.
+
+## One-way voice message
+
+For a simple notification, Lexi can generate speech once, place the call, play the message, and hang up. This avoids the complexity and cost of a full conversational loop.
 
 ## Poor use cases
 
-Do not use this project for unsolicited bulk calls, impersonation, emergency services, harassment, collecting payment credentials, bypassing consent, or secretly recording people. Lexi should not make commitments, purchases, legal representations, or medical decisions.
+Do not use Lexi for unsolicited bulk calling, impersonation, emergency services, harassment, secret recording, payment-card collection, legal or medical decisions, or commitments that require human authority.

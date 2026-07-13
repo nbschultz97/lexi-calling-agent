@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 import uvicorn
 
@@ -11,7 +12,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="lexi")
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve", help="Run the HTTP/Twilio webhook server")
-    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--host", default=os.getenv("LEXI_BIND_HOST", "127.0.0.1"))
     serve.add_argument("--port", type=int, default=3457)
     sub.add_parser("telegram", help="Run the Telegram command bot")
     args = parser.parse_args()
@@ -23,4 +24,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
