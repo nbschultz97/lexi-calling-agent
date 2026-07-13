@@ -6,7 +6,7 @@ import shlex
 import httpx
 
 from .config import Settings
-from .service import CallRequest, LexiService
+from .service import CallRequest, LexiService, MessageRequest
 from .store import JsonStore
 
 
@@ -37,6 +37,11 @@ class TelegramBot:
             if parts[:1] == ["/call"] and len(parts) >= 3:
                 result = self.service.request_call(CallRequest(parts[1], " ".join(parts[2:])))
                 reply = f"Queued call {result['id']}. Approve with /approve {result['id']}"
+            elif parts[:1] == ["/text"] and len(parts) >= 3:
+                result = self.service.request_message(
+                    MessageRequest(parts[1], " ".join(parts[2:]))
+                )
+                reply = f"Queued text {result['id']}. Approve with /approve {result['id']}"
             elif parts[:1] == ["/approve"] and len(parts) == 2:
                 result = self.service.approve(parts[1])
                 reply = f"Call started: {result['sid']}"
@@ -45,9 +50,19 @@ class TelegramBot:
                 reply = "Rejected." if result else "Unknown or already handled request."
             elif parts[:1] == ["/pending"]:
                 pending = self.service.store.list_pending()
-                reply = "\n".join(f"{a['id']}: {a['to']} — {a['purpose']}" for a in pending) or "Nothing pending."
+                reply = (
+                    "\n".join(
+                        f"{a['id']}: {a['type']} to {a['to']} - "
+                        f"{a.get('purpose') or a.get('message')}"
+                        for a in pending
+                    )
+                    or "Nothing pending."
+                )
             else:
-                reply = "Commands: /call +15555550100 purpose, /approve ID, /reject ID, /pending"
+                reply = (
+                    "Commands: /call NUMBER purpose, /text NUMBER message, "
+                    "/approve ID, /reject ID, /pending"
+                )
         except Exception as exc:
             reply = f"Lexi error: {exc}"
         await client.post(f"{self.base}/sendMessage", json={"chat_id": chat_id, "text": reply})
@@ -57,4 +72,3 @@ def run_bot() -> None:
     settings = Settings.from_env()
     store = JsonStore(settings.data_dir)
     asyncio.run(TelegramBot(settings, LexiService(settings, store)).run())
-

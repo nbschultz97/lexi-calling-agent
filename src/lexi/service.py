@@ -16,6 +16,12 @@ class CallRequest:
     mode: str = "conversation"
 
 
+@dataclass
+class MessageRequest:
+    to: str
+    message: str
+
+
 class LexiService:
     def __init__(self, settings: Settings, store: JsonStore, client: Client | None = None):
         self.settings = settings
@@ -32,9 +38,37 @@ class LexiService:
         action = self.store.approve(action_id)
         if not action:
             raise ValueError("Unknown or already handled action")
-        if action["type"] != "call":
-            raise ValueError("Unsupported action type")
-        return self.start_call(CallRequest(**{k: action[k] for k in ("to", "purpose", "greeting", "mode")}))
+        if action["type"] == "call":
+            return self.start_call(
+                CallRequest(
+                    **{k: action[k] for k in ("to", "purpose", "greeting", "mode")}
+                )
+            )
+        if action["type"] == "sms":
+            return self.send_message(
+                MessageRequest(to=action["to"], message=action["message"])
+            )
+        raise ValueError("Unsupported action type")
+
+    def request_message(self, request: MessageRequest, approved: bool = False) -> dict:
+        self._validate_phone(request.to)
+        if not request.message.strip() or len(request.message) > 1600:
+            raise ValueError("Message must contain 1-1600 characters")
+        if self.settings.require_approval and not approved:
+            return self.store.queue({"type": "sms", **asdict(request)})
+        return self.send_message(request)
+
+    def send_message(self, request: MessageRequest) -> dict:
+        if self.store.today_count("sms_sent") >= self.settings.daily_sms_limit:
+            raise RuntimeError("Daily SMS limit reached")
+        message = self.client.messages.create(
+            to=request.to,
+            from_=self.settings.twilio_from_number,
+            body=request.message,
+        )
+        result = {"sid": message.sid, "status": message.status, **asdict(request)}
+        self.store.event("sms_sent", result)
+        return result
 
     def start_call(self, request: CallRequest) -> dict:
         self._check_limits()
@@ -51,10 +85,14 @@ class LexiService:
         return result
 
     def _validate_request(self, request: CallRequest) -> None:
-        if not request.to.startswith("+") or not request.to[1:].isdigit():
-            raise ValueError("Phone number must use E.164 format, such as +15555550100")
+        self._validate_phone(request.to)
         if not request.purpose.strip():
             raise ValueError("A clear call purpose is required")
+
+    @staticmethod
+    def _validate_phone(phone: str) -> None:
+        if not phone.startswith("+") or not phone[1:].isdigit():
+            raise ValueError("Phone number must use E.164 format, such as +15555550100")
 
     def _check_limits(self) -> None:
         calls = self.store.today_calls()
@@ -63,4 +101,3 @@ class LexiService:
         estimated = (calls + 1) * self.settings.max_call_minutes * 0.03
         if estimated > self.settings.daily_spend_limit_usd:
             raise RuntimeError("Estimated daily spend limit reached")
-

@@ -12,6 +12,15 @@ lexi serve --host 127.0.0.1 --port 3457
 
 Then choose one public-webhook pattern.
 
+For Twilio, route only the required public paths:
+
+- `POST /twilio/voice`
+- `POST /twilio/respond`
+- `POST /twilio/status`
+- `POST /twilio/sms`
+
+Keep `/api/*`, `/health`, `/docs`, and `/openapi.json` private.
+
 ## Option 1: outbound tunnel
 
 An outbound tunnel such as Tailscale Funnel, Cloudflare Tunnel, or ngrok provides a public HTTPS hostname and forwards requests to `127.0.0.1`. The local service remains loopback-only and no router port is opened.

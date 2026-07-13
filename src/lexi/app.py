@@ -8,12 +8,13 @@ from fastapi.responses import Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from twilio.request_validator import RequestValidator
+from twilio.twiml.messaging_response import MessagingResponse
 from twilio.twiml.voice_response import Gather, VoiceResponse
 
 from .config import Settings
 from .calendar import build_calendar
 from .reasoning import build_reasoner
-from .service import CallRequest, LexiService
+from .service import CallRequest, LexiService, MessageRequest
 from .store import JsonStore
 
 
@@ -39,6 +40,13 @@ class CallBody(BaseModel):
     purpose: str = Field(min_length=3, max_length=500)
     greeting: str = Field(default="", max_length=500)
     mode: str = Field(default="conversation", pattern="^(conversation|message)$")
+
+
+class MessageBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    to: str = Field(min_length=8, max_length=20)
+    message: str = Field(min_length=1, max_length=1600)
 
 
 def require_api_token(
@@ -71,6 +79,14 @@ def request_call(body: CallBody) -> dict:
 def approve(action_id: str) -> dict:
     try:
         return service.approve(action_id)
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/messages", dependencies=[Depends(require_api_token)])
+def request_message(body: MessageBody) -> dict:
+    try:
+        return service.request_message(MessageRequest(**body.model_dump()))
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -156,6 +172,32 @@ async def status(request: Request) -> dict:
     store.event("call_completed", form)
     call_sessions.pop(str(form.get("CallSid", "")), None)
     return {"ok": True}
+
+
+@app.post("/twilio/sms")
+async def inbound_sms(request: Request) -> Response:
+    await _validate_twilio(request)
+    form = dict(await request.form())
+    sender = str(form.get("From", ""))[:20]
+    body = str(form.get("Body", ""))[:1600]
+    message_sid = str(form.get("MessageSid", ""))
+    store.event("sms_received", {"sid": message_sid, "from": sender, "message": body})
+    response = MessagingResponse()
+    if (
+        settings.sms_auto_reply
+        and store.today_count("sms_auto_reply") < settings.daily_sms_limit
+    ):
+        result = await reasoner.respond(
+            "Respond to an inbound text message and take a concise message for the owner.",
+            [{"role": "user", "content": body}],
+            calendar.context(),
+        )
+        response.message(result.reply)
+        store.event(
+            "sms_auto_reply",
+            {"in_reply_to": message_sid, "to": sender, "message": result.reply},
+        )
+    return Response(str(response), media_type="application/xml")
 
 
 async def _validate_twilio(request: Request) -> None:

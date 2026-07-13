@@ -40,6 +40,8 @@ Assumptions:
 
 Longer conversations and more turns increase costs. Recording, transcription, answering-machine detection, SMS, toll-free numbers, and other Twilio features are separate charges.
 
+US long-code SMS currently starts around $0.0083 per inbound or outbound segment, before carrier fees and registration costs. Long messages may be split into multiple billable segments. Telegram avoids SMS charges for owner controls and summaries.
+
 ## AI reasoning
 
 - No-AI mode: no model cost.

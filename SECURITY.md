@@ -12,4 +12,6 @@ Bind the local service to `127.0.0.1`. A tunnel avoids router port-forwarding, b
 
 AI endpoints must use HTTPS unless they are on loopback. Model output is parsed as bounded JSON and falls back to a terminal response on malformed output or provider failure. The current model adapters have no external-action tools; calendar writes and other commitments require a separate, explicitly approved tool policy.
 
+Outbound SMS requires approval by default. Inbound automatic replies are off by default and have a daily cap when enabled. Carrier-level opt-out handling and applicable messaging registration requirements still apply.
+
 The in-memory conversation store is intended for a single-process MVP and is capped. Production deployments should use expiring shared storage, webhook idempotency, edge request limits, and a single trusted-proxy configuration so Twilio signature validation sees the original public URL.

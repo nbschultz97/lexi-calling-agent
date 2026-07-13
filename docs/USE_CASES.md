@@ -50,6 +50,18 @@ Lexi can collect structured details such as name, organization, requested servic
 
 For a simple notification, Lexi can generate speech once, place the call, play the message, and hang up. This avoids the complexity and cost of a full conversational loop.
 
+## Text messages
+
+Lexi can use the same Twilio number for calls and SMS:
+
+- queue an outbound text and require approval before sending;
+- receive and audit inbound messages;
+- show pending texts in the same chat interface as calls;
+- optionally use the configured reasoning provider for a concise reply; and
+- continue a conversation by text when calling is inconvenient.
+
+Automatic SMS replies are disabled by default. A safer workflow is to deliver the inbound message to the owner, draft a response, and require approval.
+
 ## Poor use cases
 
 Do not use Lexi for unsolicited bulk calling, impersonation, emergency services, harassment, secret recording, payment-card collection, legal or medical decisions, or commitments that require human authority.

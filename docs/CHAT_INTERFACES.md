@@ -13,6 +13,7 @@ A chat interface is the easiest way to operate Lexi because it supports drafting
 Commands included in this repository:
 
 - `/call NUMBER "purpose"`
+- `/text NUMBER "message"`
 - `/pending`
 - `/approve REQUEST_ID`
 - `/reject REQUEST_ID`
@@ -25,6 +26,7 @@ Slack, Discord, Matrix, Signal bridges, Teams, or a web chat can implement the s
 
 ```text
 request_call(to, purpose)
+request_message(to, message)
 list_pending()
 approve(request_id)
 reject(request_id)

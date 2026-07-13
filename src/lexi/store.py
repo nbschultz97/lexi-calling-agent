@@ -62,6 +62,9 @@ class JsonStore:
             handle.write(json.dumps(record) + "\n")
 
     def today_calls(self) -> int:
+        return self.today_count("call_started")
+
+    def today_count(self, kind: str) -> int:
         today = datetime.now(UTC).date().isoformat()
         try:
             lines = self.events_path.read_text(encoding="utf-8").splitlines()
@@ -70,10 +73,9 @@ class JsonStore:
         return sum(
             1 for line in lines
             if (record := json.loads(line))["timestamp"].startswith(today)
-            and record["kind"] == "call_started"
+            and record["kind"] == kind
         )
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
-

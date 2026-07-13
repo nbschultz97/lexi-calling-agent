@@ -11,6 +11,7 @@
 - Bounded provider-neutral conversation engine
 - No-AI, Gemini, and OpenAI-compatible reasoning modes
 - Local JSON calendar context
+- Approval-gated outbound SMS and signed inbound SMS handling
 
 ## Next milestones
 

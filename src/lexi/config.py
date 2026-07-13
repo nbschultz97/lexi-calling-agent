@@ -35,8 +35,10 @@ class Settings:
     ai_base_url: str
     ai_api_key: str
     max_conversation_turns: int
+    daily_sms_limit: int
     calendar_provider: str
     calendar_json_path: Path
+    sms_auto_reply: bool
     data_dir: Path
 
     @classmethod
@@ -69,8 +71,10 @@ class Settings:
             ai_base_url=os.getenv("LEXI_AI_BASE_URL", ""),
             ai_api_key=os.getenv("LEXI_AI_API_KEY", ""),
             max_conversation_turns=int(os.getenv("LEXI_MAX_CONVERSATION_TURNS", "6")),
+            daily_sms_limit=int(os.getenv("LEXI_DAILY_SMS_LIMIT", "25")),
             calendar_provider=os.getenv("LEXI_CALENDAR_PROVIDER", "none").lower(),
             calendar_json_path=Path(os.getenv("LEXI_CALENDAR_JSON_PATH", "data/calendar.json")),
+            sms_auto_reply=_bool("LEXI_SMS_AUTO_REPLY", False),
             data_dir=Path(os.getenv("LEXI_DATA_DIR", "data")),
         )
 

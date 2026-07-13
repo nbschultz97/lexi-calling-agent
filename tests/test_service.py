@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from lexi.config import Settings
-from lexi.service import CallRequest, LexiService
+from lexi.service import CallRequest, LexiService, MessageRequest
 from lexi.store import JsonStore
 
 
@@ -11,6 +11,12 @@ class FakeCalls:
     def create(self, **kwargs):
         self.kwargs = kwargs
         return SimpleNamespace(sid="CA_test", status="queued")
+
+
+class FakeMessages:
+    def create(self, **kwargs):
+        self.kwargs = kwargs
+        return SimpleNamespace(sid="SM_test", status="queued")
 
 
 def settings(tmp_path, approval=True):
@@ -36,14 +42,16 @@ def settings(tmp_path, approval=True):
         ai_base_url="",
         ai_api_key="",
         max_conversation_turns=6,
+        daily_sms_limit=25,
         calendar_provider="none",
         calendar_json_path=tmp_path / "calendar.json",
+        sms_auto_reply=False,
         data_dir=tmp_path,
     )
 
 
 def test_calls_are_queued_for_approval(tmp_path):
-    client = SimpleNamespace(calls=FakeCalls())
+    client = SimpleNamespace(calls=FakeCalls(), messages=FakeMessages())
     service = LexiService(settings(tmp_path), JsonStore(tmp_path), client)
     result = service.request_call(CallRequest("+15555550100", "class project"))
     assert result["status"] == "pending"
@@ -51,7 +59,7 @@ def test_calls_are_queued_for_approval(tmp_path):
 
 
 def test_approval_starts_call(tmp_path):
-    client = SimpleNamespace(calls=FakeCalls())
+    client = SimpleNamespace(calls=FakeCalls(), messages=FakeMessages())
     service = LexiService(settings(tmp_path), JsonStore(tmp_path), client)
     queued = service.request_call(CallRequest("+15555550100", "class project"))
     result = service.approve(queued["id"])
@@ -60,6 +68,20 @@ def test_approval_starts_call(tmp_path):
 
 
 def test_rejects_non_e164_numbers(tmp_path):
-    service = LexiService(settings(tmp_path), JsonStore(tmp_path), SimpleNamespace(calls=FakeCalls()))
+    service = LexiService(
+        settings(tmp_path),
+        JsonStore(tmp_path),
+        SimpleNamespace(calls=FakeCalls(), messages=FakeMessages()),
+    )
     with pytest.raises(ValueError, match="E.164"):
         service.request_call(CallRequest("555-555-0100", "test"))
+
+
+def test_texts_are_queued_and_approved(tmp_path):
+    client = SimpleNamespace(calls=FakeCalls(), messages=FakeMessages())
+    service = LexiService(settings(tmp_path), JsonStore(tmp_path), client)
+    queued = service.request_message(MessageRequest("+15555550100", "Hello"))
+    assert queued["type"] == "sms"
+    sent = service.approve(queued["id"])
+    assert sent["sid"] == "SM_test"
+    assert client.messages.kwargs["body"] == "Hello"

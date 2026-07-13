@@ -21,6 +21,8 @@
 9. The loop stops on completion, opt-out, silence, a turn cap, or a runtime cap.
 10. Lexi writes an audit record and sends a concise chat summary.
 
+The same service can receive SMS webhooks, audit the message, and either queue a human-approved response or produce a bounded automatic reply when that policy is explicitly enabled.
+
 ## Why it can sound natural
 
 - Spoken responses are kept to one to three sentences.

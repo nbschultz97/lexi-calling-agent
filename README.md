@@ -42,6 +42,7 @@ Telegram is the included chat adapter because it is easy to run as a bot. Discor
 
 - Standalone Python/FastAPI service
 - Twilio outbound call creation and signed webhook handling
+- Approval-gated outbound SMS and signed inbound SMS webhooks
 - Human approval before calls by default
 - Telegram queue, approve, reject, and pending commands
 - REST bearer-token authentication
@@ -129,9 +130,14 @@ Example:
 
 ```text
 /call +12025550142 "Ask whether a table for four is available Friday at 7 PM"
+/text +12025550142 "Thanks. Please hold the table while I confirm."
 /pending
 /approve REQUEST_ID
 ```
+
+For inbound texts, configure the Twilio number's messaging webhook to POST to
+`https://YOUR_PUBLIC_WEBHOOK/twilio/sms`. Messages are audited but do not receive
+an automatic reply unless `LEXI_SMS_AUTO_REPLY=true`.
 
 See [Chat interfaces](docs/CHAT_INTERFACES.md) for Telegram setup and other adapter options.
 
